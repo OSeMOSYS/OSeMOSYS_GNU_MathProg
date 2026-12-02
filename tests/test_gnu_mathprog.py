@@ -88,6 +88,16 @@ def run_model(request, tmpdir, get_folder) -> Tuple[Any, str]:
 
 
 @pytest.mark.parametrize("formulation", MODEL_FILES)
+def test_storage_bound_uses_previous_daytype(formulation: str, tmpdir, get_folder: str) -> None:
+    tmpdir.mkdir("results")
+    os.chdir(tmpdir)
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data_file = os.path.join(get_folder, "issue_114.txt")
+    output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
+    assert "obj =   3.153640000e+03" in output.stdout
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)    
 def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get_folder: str) -> None:
     tmpdir.mkdir("results")
     os.chdir(tmpdir)
