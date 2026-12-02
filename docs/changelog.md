@@ -1,5 +1,11 @@
 # OSeMOSYS Change Log
 
+## Unreleased
+
+### Fixed
+
+- Long: S3 weighs each time slice's storage charge and discharge by its own `YearSplit`, so storage is no longer over-counted when several time slices map to one daily time bracket ([#118](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/118), [#128](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/128)).
+
 ## Version 1.0.0
 
 This is the first stable version of OSeMOSYS to be reduced using the Semantic Versioning pattern
