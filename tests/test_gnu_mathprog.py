@@ -22,6 +22,12 @@ import tempfile
 
 from subprocess import run
 
+MODEL_FILES = {
+    "long": "osemosys.txt",
+    "short": "osemosys_short.txt",
+    "fast": "osemosys_fast.txt",
+}
+
 
 @fixture()
 def get_folder():
@@ -43,12 +49,7 @@ def run_model(request, tmpdir, get_folder) -> Tuple[Any, str]:
 
     """
 
-    if request.param[1] == "long":
-        model_file = os.path.join(get_folder, "../src/osemosys.txt")
-    elif request.param[1] == "short":
-        model_file = os.path.join(get_folder, "../src/osemosys_short.txt")
-    elif request.param[1] == "fast":
-        model_file = os.path.join(get_folder, "../src/osemosys_fast.txt")
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[request.param[1]])
 
     results_folder = str(tmpdir.mkdir("results"))
 
@@ -300,3 +301,29 @@ class TestOsemosysOutputs:
         )
 
         pd.testing.assert_frame_equal(actual, expected)
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+@pytest.mark.parametrize(
+    "limits",
+    [
+        "param TotalTechnologyAnnualActivityLowerLimit default 0 := R1 IDLE 2020 10;\n"
+        "param TotalTechnologyModelPeriodActivityLowerLimit default 0 := ;\n",
+        "param TotalTechnologyAnnualActivityLowerLimit default 0 := ;\n"
+        "param TotalTechnologyModelPeriodActivityLowerLimit default 0 := R1 IDLE 10;\n",
+    ],
+    ids=["annual", "model-period"],
+)
+def test_activity_lower_limit_needs_mode_with_ratio(
+    formulation: str, limits: str, tmpdir, get_folder: str
+) -> None:
+    tmpdir.mkdir("results")
+    os.chdir(tmpdir)
+    limits_file = tmpdir.join("limits.txt")
+    limits_file.write(limits + "end;\n")
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data_file = os.path.join(get_folder, "no_ratio_mode.txt")
+    arguments = ["glpsol", "-m", model_file, "-d", data_file, "-d", str(limits_file)]
+    output = run(arguments, capture_output=True, text=True)
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout, output.stdout
+    assert "obj =   4.879500365e+01" in output.stdout, output.stdout
