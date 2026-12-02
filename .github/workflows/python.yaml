@@ -9,19 +9,22 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13"]
+    defaults:
+      run:
+        shell: bash -el {0}
 
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Set up Python ${{ matrix.python-version }} and GLPK from conda-forge
+        uses: mamba-org/setup-micromamba@v2
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install glpk-utils libglpk-dev glpk-doc
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          environment-name: test
+          create-args: >-
+            python=${{ matrix.python-version }}
+            glpk=5.0
+            pandas
+            pytest
       - name: Test with pytest
         run: |
+          glpsol --version | head -1
           pytest
