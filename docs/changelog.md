@@ -1,5 +1,11 @@
 # OSeMOSYS Change Log
 
+## Unreleased
+
+### Fixed
+
+- Fast: SC2 storage limits now read the net charge of the previous day type, as long and short do ([#114](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/114), [#125](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/125)).
+
 ## Version 1.0.0
 
 This is the first stable version of OSeMOSYS to be reduced using the Semantic Versioning pattern
