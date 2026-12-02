@@ -1,5 +1,11 @@
 # OSeMOSYS Change Log
 
+## Unreleased
+
+### Fixed
+
+- Long and short: a mode with no activity, storage or emission ratio now has its `RateOfActivity` fixed at zero, so it cannot meet an activity lower limit by producing nothing ([#119](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/119), [#122](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/122)).
+
 ## Version 1.0.0
 
 This is the first stable version of OSeMOSYS to be reduced using the Semantic Versioning pattern
