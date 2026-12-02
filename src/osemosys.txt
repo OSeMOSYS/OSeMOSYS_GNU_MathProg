@@ -334,13 +334,13 @@ var RETotalProductionOfTargetFuelAnnual{r in REGION, y in YEAR};
 #
 #########			Emissions					#############
 #
-var AnnualTechnologyEmissionByMode{r in REGION, t in TECHNOLOGY, e in EMISSION, m in MODE_OF_OPERATION, y in YEAR}>=0;
-var AnnualTechnologyEmission{r in REGION, t in TECHNOLOGY, e in EMISSION, y in YEAR}>=0;
+var AnnualTechnologyEmissionByMode{r in REGION, t in TECHNOLOGY, e in EMISSION, m in MODE_OF_OPERATION, y in YEAR};
+var AnnualTechnologyEmission{r in REGION, t in TECHNOLOGY, e in EMISSION, y in YEAR};
 var AnnualTechnologyEmissionPenaltyByEmission{r in REGION, t in TECHNOLOGY, e in EMISSION, y in YEAR}>=0;
 var AnnualTechnologyEmissionsPenalty{r in REGION, t in TECHNOLOGY, y in YEAR}>=0;
 var DiscountedTechnologyEmissionsPenalty{r in REGION, t in TECHNOLOGY, y in YEAR}>=0;
-var AnnualEmissions{r in REGION, e in EMISSION, y in YEAR}>=0;
-var ModelPeriodEmissions{r in REGION, e in EMISSION}>=0;
+var AnnualEmissions{r in REGION, e in EMISSION, y in YEAR};
+var ModelPeriodEmissions{r in REGION, e in EMISSION};
 	  
 																																																																																																																														   
 	   
@@ -774,8 +774,7 @@ s.t. RE5_FuelUseByTechnologyAnnual{r in REGION, t in TECHNOLOGY, f in FUEL, y in
 	   
 																																																																  
 #
-s.t. E1_AnnualEmissionProductionByMode{r in REGION, t in TECHNOLOGY, e in EMISSION, m in MODE_OF_OPERATION, y in YEAR:
-									   EmissionActivityRatio[r,t,e,m,y] <> 0}:
+s.t. E1_AnnualEmissionProductionByMode{r in REGION, t in TECHNOLOGY, e in EMISSION, m in MODE_OF_OPERATION, y in YEAR}:
 	EmissionActivityRatio[r,t,e,m,y] * TotalAnnualTechnologyActivityByMode[r,t,m,y]
 	=
 	AnnualTechnologyEmissionByMode[r,t,e,m,y];
@@ -1158,7 +1157,7 @@ table AccumulatedNewCapacityResults
 
 table AnnualEmissionsResults
 	{r in REGION, e in EMISSION, y in YEAR:
-		AnnualEmissions[r, e, y] > 0}
+		AnnualEmissions[r, e, y] <> 0}
 
 	OUT "CSV"
 	ResultsPath & "/AnnualEmissions.csv" :
@@ -1181,7 +1180,7 @@ table AnnualFixedOperatingCostResults
 
 table AnnualTechnologyEmissionResults
 	{r in REGION, t in TECHNOLOGY, e in EMISSION, y in YEAR:
-		AnnualTechnologyEmission[r, t, e, y] > 0}
+		AnnualTechnologyEmission[r, t, e, y] <> 0}
 
 	OUT "CSV"
 	ResultsPath & "/AnnualTechnologyEmission.csv" :
@@ -1191,7 +1190,7 @@ table AnnualTechnologyEmissionResults
 
 table AnnualTechnologyEmissionByModeResults
 	{r in REGION, t in TECHNOLOGY, e in EMISSION, m in MODE_OF_OPERATION, y in YEAR:
-		AnnualTechnologyEmissionByMode[r, t, e, m, y] > 0}
+		AnnualTechnologyEmissionByMode[r, t, e, m, y] <> 0}
 	OUT "CSV"
 	ResultsPath & "/AnnualTechnologyEmissionByMode.csv" :
 	r~REGION, t~TECHNOLOGY, e~EMISSION, m~MODE_OF_OPERATION, y~YEAR, AnnualTechnologyEmissionByMode[r, t, e, m, y]~VALUE;

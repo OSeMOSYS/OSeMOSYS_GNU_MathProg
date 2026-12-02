@@ -97,6 +97,7 @@ def test_storage_bound_uses_previous_daytype(formulation: str, tmpdir, get_folde
     assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
     assert "obj =   3.153640000e+03" in output.stdout
 
+
 @pytest.mark.parametrize("formulation", MODEL_FILES)    
 def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get_folder: str) -> None:
     tmpdir.mkdir("results")
@@ -106,6 +107,25 @@ def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get
     output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
     assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
     assert "obj =   1.366260102e+02" in output.stdout
+
+
+@pytest.mark.parametrize(
+    ("data_file", "objective"),
+    [("issue_116.txt", "9.759000729e+01"), ("issue_116_limit.txt", "1.951800146e+02")],
+    ids=["capture", "limit"],
+)
+def test_negative_emission_activity_ratio(
+    tmp_path, get_folder: str, formulation: str, data_file: str, objective: str
+) -> None:
+    (tmp_path / "results").mkdir()
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    arguments = ["glpsol", "-m", model_file, "-d", os.path.join(get_folder, data_file)]
+    output = run(arguments, capture_output=True, text=True, cwd=tmp_path)
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
+    assert f"obj =   {objective}" in output.stdout
+    if data_file == "issue_116.txt":
+        emissions = pd.read_csv(tmp_path / "results" / "AnnualEmissions.csv")
+        assert emissions.VALUE.tolist() == [-100]
 
 
 class TestOsemosysOutputs:
