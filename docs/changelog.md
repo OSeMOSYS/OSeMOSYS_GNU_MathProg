@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- All versions: a check refuses an activity lower limit on a technology with no activity, storage or emission ratio in any mode, instead of returning an unexplained infeasible model ([#120](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/120), [#129](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/129)).
 - Long and short: a mode with no activity, storage or emission ratio now has its `RateOfActivity` fixed at zero, so it cannot meet an activity lower limit by producing nothing ([#119](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/119), [#122](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/122)).
 
 ## Version 1.0.0

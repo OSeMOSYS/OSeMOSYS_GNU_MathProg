@@ -13,6 +13,7 @@ and solvers::
 
 """
 import os
+import re
 from pytest import fixture
 import pytest
 import pandas as pd
@@ -303,8 +304,7 @@ class TestOsemosysOutputs:
         pd.testing.assert_frame_equal(actual, expected)
 
 
-@pytest.mark.parametrize("formulation", MODEL_FILES)
-@pytest.mark.parametrize(
+LOWER_LIMITS = pytest.mark.parametrize(
     "limits",
     [
         "param TotalTechnologyAnnualActivityLowerLimit default 0 := R1 IDLE 2020 10;\n"
@@ -314,16 +314,38 @@ class TestOsemosysOutputs:
     ],
     ids=["annual", "model-period"],
 )
-def test_activity_lower_limit_needs_mode_with_ratio(
-    formulation: str, limits: str, tmpdir, get_folder: str
-) -> None:
+
+
+def run_with_limits(
+    formulation: str, data_name: str, limits: str, tmpdir, get_folder: str
+) -> str:
     tmpdir.mkdir("results")
     os.chdir(tmpdir)
     limits_file = tmpdir.join("limits.txt")
     limits_file.write(limits + "end;\n")
     model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
-    data_file = os.path.join(get_folder, "no_ratio_mode.txt")
+    data_file = os.path.join(get_folder, data_name)
     arguments = ["glpsol", "-m", model_file, "-d", data_file, "-d", str(limits_file)]
-    output = run(arguments, capture_output=True, text=True)
-    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout, output.stdout
-    assert "obj =   4.879500365e+01" in output.stdout, output.stdout
+    return run(arguments, capture_output=True, text=True).stdout
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+@LOWER_LIMITS
+def test_activity_lower_limit_needs_mode_with_ratio(
+    formulation: str, limits: str, tmpdir, get_folder: str
+) -> None:
+    output = run_with_limits(formulation, "no_ratio_mode.txt", limits, tmpdir, get_folder)
+    assert "OPTIMAL LP SOLUTION FOUND" in output, output
+    assert "obj =   4.879500365e+01" in output, output
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+@LOWER_LIMITS
+def test_activity_lower_limit_refused_without_ratio(
+    formulation: str, limits: str, tmpdir, get_folder: str
+) -> None:
+    output = run_with_limits(
+        formulation, "no_ratio_technology.txt", limits, tmpdir, get_folder
+    )
+    assert re.search(r"check\[R1,IDLE(,2020)?\] failed", output), output
+    assert "OPTIMAL" not in output, output
