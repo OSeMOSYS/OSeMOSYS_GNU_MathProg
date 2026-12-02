@@ -542,7 +542,10 @@ s.t. S2_RateOfStorageDischarge{r in REGION, s in STORAGE, ls in SEASON, ld in DA
 
 s.t. S3_NetChargeWithinYear{r in REGION, s in STORAGE, ls in SEASON, ld in DAYTYPE, lh in DAILYTIMEBRACKET, y in YEAR}:
 	sum{l in TIMESLICE:Conversionls[l,ls]>0 && Conversionld[l,ld] > 0 && Conversionlh[l,lh] > 0}
-	(RateOfStorageCharge[r,s,ls,ld,lh,y] - RateOfStorageDischarge[r,s,ls,ld,lh,y]) * YearSplit[l,y] *
+	(sum{t in TECHNOLOGY, m in MODE_OF_OPERATION: TechnologyToStorage[r,t,s,m] > 0}
+		RateOfActivity[r,l,t,m,y] * TechnologyToStorage[r,t,s,m]
+	- sum{t in TECHNOLOGY, m in MODE_OF_OPERATION: TechnologyFromStorage[r,t,s,m] > 0}
+		RateOfActivity[r,l,t,m,y] * TechnologyFromStorage[r,t,s,m]) * YearSplit[l,y] *
 	Conversionls[l,ls] * Conversionld[l,ld] * Conversionlh[l,lh]
 	=
 	NetChargeWithinYear[r,s,ls,ld,lh,y];
