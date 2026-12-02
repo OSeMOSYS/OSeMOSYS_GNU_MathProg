@@ -14,6 +14,7 @@ and solvers::
 """
 import os
 import re
+from pathlib import Path
 from pytest import fixture
 import pytest
 import pandas as pd
@@ -106,6 +107,16 @@ def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get
     output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
     assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
     assert "obj =   1.366260102e+02" in output.stdout
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+def test_demand_without_producer_is_infeasible(formulation: str, tmp_path: Path, get_folder: str) -> None:
+    (tmp_path / "results").mkdir()
+    os.chdir(tmp_path)
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data_file = os.path.join(get_folder, "issue_117.txt")
+    output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
+    assert "PROBLEM HAS NO PRIMAL FEASIBLE SOLUTION" in output.stdout, output.stdout
 
 
 class TestOsemosysOutputs:
