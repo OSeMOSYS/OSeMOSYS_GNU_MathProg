@@ -29,7 +29,6 @@ MODEL_FILES = {
     "fast": "osemosys_fast.txt",
 }
 
-
 @fixture()
 def get_folder():
     return os.path.dirname(os.path.abspath(__file__))
@@ -86,6 +85,17 @@ def run_model(request, tmpdir, get_folder) -> Tuple[Any, str]:
         output = run(arguments)
         # Add post-processing for CBC results here
         return output, cbc_results_file
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get_folder: str) -> None:
+    tmpdir.mkdir("results")
+    os.chdir(tmpdir)
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data_file = os.path.join(get_folder, "issue_113.txt")
+    output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
+    assert "obj =   1.366260102e+02" in output.stdout
 
 
 class TestOsemosysOutputs:
