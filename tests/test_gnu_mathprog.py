@@ -13,6 +13,7 @@ and solvers::
 
 """
 import os
+import re
 from pytest import fixture
 import pytest
 import pandas as pd
@@ -22,7 +23,11 @@ import tempfile
 
 from subprocess import run
 
-MODEL_FILES = {"long": "osemosys.txt", "short": "osemosys_short.txt", "fast": "osemosys_fast.txt"}
+MODEL_FILES = {
+    "long": "osemosys.txt",
+    "short": "osemosys_short.txt",
+    "fast": "osemosys_fast.txt",
+}
 
 @fixture()
 def get_folder():
@@ -91,6 +96,16 @@ def test_storage_bound_uses_previous_daytype(formulation: str, tmpdir, get_folde
     output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
     assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
     assert "obj =   3.153640000e+03" in output.stdout
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)    
+def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get_folder: str) -> None:
+    tmpdir.mkdir("results")
+    os.chdir(tmpdir)
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data_file = os.path.join(get_folder, "issue_113.txt")
+    output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
+    assert "obj =   1.366260102e+02" in output.stdout
 
 
 class TestOsemosysOutputs:
@@ -307,3 +322,50 @@ class TestOsemosysOutputs:
         )
 
         pd.testing.assert_frame_equal(actual, expected)
+
+
+LOWER_LIMITS = pytest.mark.parametrize(
+    "limits",
+    [
+        "param TotalTechnologyAnnualActivityLowerLimit default 0 := R1 IDLE 2020 10;\n"
+        "param TotalTechnologyModelPeriodActivityLowerLimit default 0 := ;\n",
+        "param TotalTechnologyAnnualActivityLowerLimit default 0 := ;\n"
+        "param TotalTechnologyModelPeriodActivityLowerLimit default 0 := R1 IDLE 10;\n",
+    ],
+    ids=["annual", "model-period"],
+)
+
+
+def run_with_limits(
+    formulation: str, data_name: str, limits: str, tmpdir, get_folder: str
+) -> str:
+    tmpdir.mkdir("results")
+    os.chdir(tmpdir)
+    limits_file = tmpdir.join("limits.txt")
+    limits_file.write(limits + "end;\n")
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data_file = os.path.join(get_folder, data_name)
+    arguments = ["glpsol", "-m", model_file, "-d", data_file, "-d", str(limits_file)]
+    return run(arguments, capture_output=True, text=True).stdout
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+@LOWER_LIMITS
+def test_activity_lower_limit_needs_mode_with_ratio(
+    formulation: str, limits: str, tmpdir, get_folder: str
+) -> None:
+    output = run_with_limits(formulation, "no_ratio_mode.txt", limits, tmpdir, get_folder)
+    assert "OPTIMAL LP SOLUTION FOUND" in output, output
+    assert "obj =   4.879500365e+01" in output, output
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+@LOWER_LIMITS
+def test_activity_lower_limit_refused_without_ratio(
+    formulation: str, limits: str, tmpdir, get_folder: str
+) -> None:
+    output = run_with_limits(
+        formulation, "no_ratio_technology.txt", limits, tmpdir, get_folder
+    )
+    assert re.search(r"check\[R1,IDLE(,2020)?\] failed", output), output
+    assert "OPTIMAL" not in output, output

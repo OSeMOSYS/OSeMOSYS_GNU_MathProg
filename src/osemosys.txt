@@ -204,6 +204,16 @@ check{y in YEAR}: sum{l in TIMESLICE} YearSplit[l,y] <= 1.0001;
 printf "Checking Model period activity bounds for r in REGION, t in TECHNOLOGY \n";
 #
 check{r in REGION, t in TECHNOLOGY: TotalTechnologyModelPeriodActivityLowerLimit[r,t]<>0}:TotalTechnologyModelPeriodActivityLowerLimit[r,t] >= sum{y in YEAR: TotalTechnologyAnnualActivityLowerLimit[r,t,y] <>0}TotalTechnologyAnnualActivityLowerLimit[r,t,y];
+#
+#####   'Activity lower limit needs a mode with an activity ratio' check   #####
+printf "Checking activity lower limits are on technologies with an activity ratio \n";
+#
+set MODEperTECHNOLOGY{t in TECHNOLOGY} within MODE_OF_OPERATION
+    := {m in MODE_OF_OPERATION : (exists{r in REGION, f in FUEL, y in YEAR} (OutputActivityRatio[r,t,f,m,y] <> 0 or InputActivityRatio[r,t,f,m,y] <> 0))
+                                 or (exists{r in REGION, s in STORAGE} (TechnologyToStorage[r,t,s,m] > 0 or TechnologyFromStorage[r,t,s,m] > 0))
+                                 or (exists{r in REGION, e in EMISSION, y in YEAR} EmissionActivityRatio[r,t,e,m,y] <> 0)};
+check{r in REGION, t in TECHNOLOGY, y in YEAR: TotalTechnologyAnnualActivityLowerLimit[r,t,y] > 0}: card(MODEperTECHNOLOGY[t]) > 0;
+check{r in REGION, t in TECHNOLOGY: TotalTechnologyModelPeriodActivityLowerLimit[r,t] > 0}: card(MODEperTECHNOLOGY[t]) > 0;
 
 #
 #
@@ -524,6 +534,9 @@ s.t. Acc3_AverageAnnualRateOfActivity{r in REGION, t in TECHNOLOGY, m in MODE_OF
 
 s.t. Acc4_ModelPeriodCostByRegion{r in REGION}:
 	sum{y in YEAR}TotalDiscountedCost[r,y] = ModelPeriodCostByRegion[r];
+
+s.t. Acc5_NoActivityWithoutRatio{r in REGION, l in TIMESLICE, t in TECHNOLOGY, m in MODE_OF_OPERATION diff MODEperTECHNOLOGY[t], y in YEAR}:
+	RateOfActivity[r,l,t,m,y] = 0;
 
 #
 #########        	Storage Equations			#############
