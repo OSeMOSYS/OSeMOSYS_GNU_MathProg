@@ -225,6 +225,8 @@ set MODEperTECHNOLOGY{t in TECHNOLOGY} within MODE_OF_OPERATION
     := {m in MODE_OF_OPERATION : (exists {f in FUEL} (m, t) in MODExTECHNOLOGYperFUELout[f] union MODExTECHNOLOGYperFUELin[f]) or
                                  (exists {s in STORAGE} (m, t) in MODExTECHNOLOGYperSTORAGEto[s] union MODExTECHNOLOGYperSTORAGEfrom[s]) or
                                  (exists {e in EMISSION} (m, t) in MODExTECHNOLOGYperEMISSION[e])};
+check{r in REGION, t in TECHNOLOGY, y in YEAR: TotalTechnologyAnnualActivityLowerLimit[r,t,y] > 0}: card(MODEperTECHNOLOGY[t]) > 0;
+check{r in REGION, t in TECHNOLOGY: TotalTechnologyModelPeriodActivityLowerLimit[r,t] > 0}: card(MODEperTECHNOLOGY[t]) > 0;
 
 #
 ######################
