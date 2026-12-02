@@ -1,0 +1,181 @@
+# Model file written by *otoole*
+param default 0 : AccumulatedAnnualDemand :=
+;
+param default -1 : AnnualEmissionLimit :=
+;
+param default 0 : AnnualExogenousEmission :=
+;
+param default 1 : AvailabilityFactor :=
+;
+param default 1 : CapacityFactor :=
+R1 SOLAR D1B2 2020 0
+R1 SOLAR D2B1 2020 0
+R1 SOLAR D2B2 2020 0
+;
+param default 0 : CapacityOfOneTechnologyUnit :=
+;
+param default 1 : CapacityToActivityUnit :=
+;
+param default 0 : CapitalCost :=
+;
+param default 0 : CapitalCostStorage :=
+R1 DAM 2020 1000
+;
+param default 0 : Conversionld :=
+D1B1 1 1
+D1B2 1 1
+D2B1 2 1
+D2B2 2 1
+;
+param default 0 : Conversionlh :=
+D1B1 1 1
+D1B2 2 1
+D2B1 1 1
+D2B2 2 1
+;
+param default 0 : Conversionls :=
+D1B1 1 1
+D1B2 1 1
+D2B1 1 1
+D2B2 1 1
+;
+set DAILYTIMEBRACKET :=
+1
+2
+;
+set DAYTYPE :=
+1
+2
+;
+param default 0.00137 : DaySplit :=
+;
+param default 7 : DaysInDayType :=
+;
+param default 1 : DepreciationMethod :=
+;
+param default 0.05 : DiscountRate :=
+;
+param default 0.05 : DiscountRateStorage :=
+;
+set EMISSION :=
+CO2
+;
+param default 0 : EmissionActivityRatio :=
+;
+param default 0 : EmissionsPenalty :=
+;
+set FUEL :=
+ELC
+;
+param default 0 : FixedCost :=
+;
+param default 0 : InputActivityRatio :=
+R1 BATTERY ELC 1 2020 1
+;
+set MODE_OF_OPERATION :=
+1
+2
+;
+param default 0 : MinStorageCharge :=
+;
+param default -1 : ModelPeriodEmissionLimit :=
+;
+param default 0 : ModelPeriodExogenousEmission :=
+;
+param default 1 : OperationalLife :=
+;
+param default 0 : OperationalLifeStorage :=
+R1 DAM 1
+;
+param default 0 : OutputActivityRatio :=
+R1 SOLAR ELC 1 2020 1
+R1 BATTERY ELC 2 2020 1
+;
+set REGION :=
+R1
+;
+param default 0 : REMinProductionTarget :=
+;
+param default 0 : RETagFuel :=
+;
+param default 0 : RETagTechnology :=
+;
+param default 1 : ReserveMargin :=
+;
+param default 0 : ReserveMarginTagFuel :=
+;
+param default 0 : ReserveMarginTagTechnology :=
+;
+param default 0 : ResidualCapacity :=
+;
+param default 999 : ResidualStorageCapacity :=
+R1 DAM 2020 0
+;
+set SEASON :=
+1
+;
+set STORAGE :=
+DAM
+;
+param default 0 : SpecifiedAnnualDemand :=
+R1 ELC 2020 100
+;
+param default 0 : SpecifiedDemandProfile :=
+R1 ELC D1B2 2020 0.5
+R1 ELC D2B1 2020 0.5
+;
+param default 0 : StorageLevelStart :=
+R1 DAM 1
+;
+param default 0 : StorageMaxChargeRate :=
+R1 DAM 1000
+;
+param default 0 : StorageMaxDischargeRate :=
+R1 DAM 1000
+;
+set TECHNOLOGY :=
+SOLAR
+BATTERY
+;
+set TIMESLICE :=
+D1B1
+D1B2
+D2B1
+D2B2
+;
+param default 0 : TechnologyFromStorage :=
+R1 BATTERY DAM 2 1
+;
+param default 0 : TechnologyToStorage :=
+R1 BATTERY DAM 1 1
+;
+param default -1 : TotalAnnualMaxCapacity :=
+;
+param default -1 : TotalAnnualMaxCapacityInvestment :=
+;
+param default 0 : TotalAnnualMinCapacity :=
+;
+param default 0 : TotalAnnualMinCapacityInvestment :=
+;
+param default 0 : TotalTechnologyAnnualActivityLowerLimit :=
+;
+param default -1 : TotalTechnologyAnnualActivityUpperLimit :=
+;
+param default 0 : TotalTechnologyModelPeriodActivityLowerLimit :=
+;
+param default -1 : TotalTechnologyModelPeriodActivityUpperLimit :=
+;
+param default 0 : TradeRoute :=
+;
+param default 0 : VariableCost :=
+;
+set YEAR :=
+2020
+;
+param default 0 : YearSplit :=
+D1B1 2020 0.25
+D1B2 2020 0.25
+D2B1 2020 0.25
+D2B2 2020 0.25
+;
+end;

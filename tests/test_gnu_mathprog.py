@@ -22,6 +22,7 @@ import tempfile
 
 from subprocess import run
 
+MODEL_FILES = {"long": "osemosys.txt", "short": "osemosys_short.txt", "fast": "osemosys_fast.txt"}
 
 @fixture()
 def get_folder():
@@ -43,12 +44,7 @@ def run_model(request, tmpdir, get_folder) -> Tuple[Any, str]:
 
     """
 
-    if request.param[1] == "long":
-        model_file = os.path.join(get_folder, "../src/osemosys.txt")
-    elif request.param[1] == "short":
-        model_file = os.path.join(get_folder, "../src/osemosys_short.txt")
-    elif request.param[1] == "fast":
-        model_file = os.path.join(get_folder, "../src/osemosys_fast.txt")
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[request.param[1]])
 
     results_folder = str(tmpdir.mkdir("results"))
 
@@ -84,6 +80,17 @@ def run_model(request, tmpdir, get_folder) -> Tuple[Any, str]:
         output = run(arguments)
         # Add post-processing for CBC results here
         return output, cbc_results_file
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+def test_storage_bound_uses_previous_daytype(formulation: str, tmpdir, get_folder: str) -> None:
+    tmpdir.mkdir("results")
+    os.chdir(tmpdir)
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data_file = os.path.join(get_folder, "issue_114.txt")
+    output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
+    assert "obj =   3.153640000e+03" in output.stdout
 
 
 class TestOsemosysOutputs:
