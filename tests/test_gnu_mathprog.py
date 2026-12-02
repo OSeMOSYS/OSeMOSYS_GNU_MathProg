@@ -14,6 +14,7 @@ and solvers::
 """
 import os
 import re
+from pathlib import Path
 from pytest import fixture
 import pytest
 import pandas as pd
@@ -106,6 +107,21 @@ def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get
     output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
     assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
     assert "obj =   1.366260102e+02" in output.stdout
+
+
+@pytest.mark.parametrize("demand", ["SpecifiedAnnualDemand", "AccumulatedAnnualDemand"])
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+def test_demand_without_producer_is_infeasible(formulation: str, demand: str, tmp_path: Path, get_folder: str) -> None:
+    (tmp_path / "results").mkdir()
+    os.chdir(tmp_path)
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data = Path(get_folder, "issue_117.txt").read_text()
+    data = data.replace("SpecifiedAnnualDemand default 0 := [R1,ELC,2020] 100;", "SpecifiedAnnualDemand default 0;")
+    data = data.replace(f"{demand} default 0;", f"{demand} default 0 := [R1,ELC,2020] 100;")
+    data_file = tmp_path / "data.txt"
+    data_file.write_text(data)
+    output = run(["glpsol", "-m", model_file, "-d", str(data_file)], capture_output=True, text=True)
+    assert "PROBLEM HAS NO PRIMAL FEASIBLE SOLUTION" in output.stdout, output.stdout
 
 
 class TestOsemosysOutputs:
