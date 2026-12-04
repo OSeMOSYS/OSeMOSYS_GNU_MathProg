@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Long: `Production` of a fuel that no technology produces counts as zero in EBa11 and EBb1, so demand for that fuel makes the model infeasible instead of being met at zero cost ([#117](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/117), [#127](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/127)).
 - Fast: SC2 storage limits now read the net charge of the previous day type, as long and short do ([#114](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/114), [#125](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/125)).
 - Fast: `RE4_EnergyConstraint` now weighs tagged-fuel production by `YearSplit`, so the renewable target matches long and short ([#113](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/113), [#124](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/124)).
 - All versions: a check refuses an activity lower limit on a technology with no activity, storage or emission ratio in any mode, instead of returning an unexplained infeasible model ([#120](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/120), [#129](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/129)).
