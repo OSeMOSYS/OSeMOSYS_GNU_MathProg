@@ -98,6 +98,7 @@ def test_storage_bound_uses_previous_daytype(formulation: str, tmpdir, get_folde
     assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
     assert "obj =   3.153640000e+03" in output.stdout
 
+
 @pytest.mark.parametrize("formulation", MODEL_FILES)    
 def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get_folder: str) -> None:
     tmpdir.mkdir("results")
@@ -107,6 +108,31 @@ def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get
     output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
     assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
     assert "obj =   1.366260102e+02" in output.stdout
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+@pytest.mark.parametrize(
+    ("data_file", "objective", "activity"),
+    [
+        ("issue_116_net_zero.txt", "5.269860394e+02", {"WIND": 100, "OFFSHORE": 60, "DAC": 20}),
+        ("issue_116_net_negative.txt", "5.269860394e+02", {"WIND": 100, "OFFSHORE": 60, "DAC": 20}),
+        ("issue_116_limit.txt", "1.951800146e+02", {"CAPTURE": 100}),
+        ("issue_116_penalty.txt", "1.366260102e+02", {"WIND": 100, "OFFSHORE": 60, "DAC": 20}),
+    ],
+    ids=["net_zero", "net_negative", "limit", "penalty_credits_removal"],
+)
+def test_negative_emission_activity_ratio(
+    tmp_path, get_folder: str, formulation: str, data_file: str, objective: str,
+    activity: dict[str, float],
+) -> None:
+    (tmp_path / "results").mkdir()
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    arguments = ["glpsol", "-m", model_file, "-d", os.path.join(get_folder, data_file)]
+    output = run(arguments, capture_output=True, text=True, cwd=tmp_path)
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
+    assert f"obj =   {objective}" in output.stdout
+    result = pd.read_csv(tmp_path / "results" / "TotalTechnologyAnnualActivity.csv")
+    assert dict(zip(result.TECHNOLOGY, result.VALUE)) == pytest.approx(activity)
 
 
 @pytest.mark.parametrize("demand", ["SpecifiedAnnualDemand", "AccumulatedAnnualDemand"])
