@@ -316,10 +316,10 @@ var DiscountedOperatingCost{r in REGION, t in TECHNOLOGY, y in YEAR}>= 0;
 var AnnualVariableOperatingCost{r in REGION, t in TECHNOLOGY, y in YEAR}>= 0;
 var AnnualFixedOperatingCost{r in REGION, t in TECHNOLOGY, y in YEAR}>= 0;
 #
-var TotalDiscountedCostByTechnology{r in REGION, t in TECHNOLOGY, y in YEAR}>= 0;
-var TotalDiscountedCost{r in REGION, y in YEAR}>= 0;
+var TotalDiscountedCostByTechnology{r in REGION, t in TECHNOLOGY, y in YEAR};
+var TotalDiscountedCost{r in REGION, y in YEAR};
 #
-var ModelPeriodCostByRegion{r in REGION} >= 0;
+var ModelPeriodCostByRegion{r in REGION};
 #
 #########			Reserve Margin				#############
  
@@ -336,9 +336,9 @@ var RETotalProductionOfTargetFuelAnnual{r in REGION, y in YEAR};
 #
 var AnnualTechnologyEmissionByMode{r in REGION, t in TECHNOLOGY, e in EMISSION, m in MODE_OF_OPERATION, y in YEAR};
 var AnnualTechnologyEmission{r in REGION, t in TECHNOLOGY, e in EMISSION, y in YEAR};
-var AnnualTechnologyEmissionPenaltyByEmission{r in REGION, t in TECHNOLOGY, e in EMISSION, y in YEAR}>=0;
-var AnnualTechnologyEmissionsPenalty{r in REGION, t in TECHNOLOGY, y in YEAR}>=0;
-var DiscountedTechnologyEmissionsPenalty{r in REGION, t in TECHNOLOGY, y in YEAR}>=0;
+var AnnualTechnologyEmissionPenaltyByEmission{r in REGION, t in TECHNOLOGY, e in EMISSION, y in YEAR};
+var AnnualTechnologyEmissionsPenalty{r in REGION, t in TECHNOLOGY, y in YEAR};
+var DiscountedTechnologyEmissionsPenalty{r in REGION, t in TECHNOLOGY, y in YEAR};
 var AnnualEmissions{r in REGION, e in EMISSION, y in YEAR};
 var ModelPeriodEmissions{r in REGION, e in EMISSION};
 	  
@@ -785,7 +785,7 @@ s.t. E2_AnnualEmissionProduction{r in REGION, t in TECHNOLOGY, e in EMISSION, y 
 	=
 	AnnualTechnologyEmission[r,t,e,y];
 
-s.t. E3_EmissionsPenaltyByTechAndEmission{r in REGION, t in TECHNOLOGY, e in EMISSION, y in YEAR: EmissionsPenalty[r,e,y] <> 0}:
+s.t. E3_EmissionsPenaltyByTechAndEmission{r in REGION, t in TECHNOLOGY, e in EMISSION, y in YEAR}:
 	AnnualTechnologyEmission[r,t,e,y] * EmissionsPenalty[r,e,y]
 	=
 	AnnualTechnologyEmissionPenaltyByEmission[r,t,e,y];
@@ -1233,7 +1233,7 @@ table DiscountedSalvageValueResults
 
 table DiscountedTechnologyEmissionsPenaltyResults
 	{r in REGION, t in TECHNOLOGY, y in YEAR:
-		DiscountedTechnologyEmissionsPenalty[r, t, y] > 0}
+		DiscountedTechnologyEmissionsPenalty[r, t, y] <> 0}
 	OUT "CSV"
 	ResultsPath & "/DiscountedTechnologyEmissionsPenalty.csv" :
 	r~REGION, t~TECHNOLOGY, y~YEAR,
@@ -1375,7 +1375,7 @@ table TotalCapacityAnnualResults
 	TotalCapacityAnnual[r, t, y]~VALUE;
 
 table TotalDiscountedCostResults
-	{r in REGION, y in YEAR: TotalDiscountedCost[r, y] > 0}
+	{r in REGION, y in YEAR: TotalDiscountedCost[r, y] <> 0}
 	OUT "CSV"
 	ResultsPath & "/TotalDiscountedCost.csv" :
 	r~REGION, y~YEAR,

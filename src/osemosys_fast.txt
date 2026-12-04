@@ -319,7 +319,7 @@ var OperatingCost{r in REGION, t in TECHNOLOGY, y in YEAR}>= 0;
 #
 #########                        Emissions                                        #############
 #
-var DiscountedTechnologyEmissionsPenalty{r in REGION, t in TECHNOLOGY, y in YEAR}>= 0;
+var DiscountedTechnologyEmissionsPenalty{r in REGION, t in TECHNOLOGY, y in YEAR};
 var ModelPeriodEmissions{r in REGION, e in EMISSION};
 #var AnnualTechnologyEmissionByMode{r in REGION, t in TECHNOLOGY, e in EMISSION, m in MODEperTECHNOLOGY[t], y in YEAR}>= 0;
 #var AnnualTechnologyEmission{r in REGION, t in TECHNOLOGY, e in EMISSION, y in YEAR}>= 0;
@@ -931,7 +931,7 @@ table DiscountedSalvageValueResults
 
 table DiscountedTechnologyEmissionsPenaltyResults
     {r in REGION, t in TECHNOLOGY, y in YEAR:
-        DiscountedTechnologyEmissionsPenalty[r, t, y] > 0}
+        DiscountedTechnologyEmissionsPenalty[r, t, y] <> 0}
     OUT "CSV"
     ResultsPath & "/DiscountedTechnologyEmissionsPenalty.csv" :
     r~REGION, t~TECHNOLOGY, y~YEAR,
