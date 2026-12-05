@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- The fast formulation now checks `DepreciationMethod` in `SV1` and `SV2`, so straight-line depreciation (`DepreciationMethod=2`) calculates salvage value the same way as the long and short formulations. ([#104](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/104), [#112](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/112))
 - Long: `Production` of a fuel that no technology produces counts as zero in EBa11 and EBb1, so demand for that fuel makes the model infeasible instead of being met at zero cost ([#117](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/117), [#127](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/127)).
 - Fast: SC2 storage limits now read the net charge of the previous day type, as long and short do ([#114](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/114), [#125](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/125)).
 - Fast: `RE4_EnergyConstraint` now weighs tagged-fuel production by `YearSplit`, so the renewable target matches long and short ([#113](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/113), [#124](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/124)).
