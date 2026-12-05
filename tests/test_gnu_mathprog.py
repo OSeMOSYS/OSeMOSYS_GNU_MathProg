@@ -89,6 +89,39 @@ def run_model(request, tmpdir, get_folder) -> Tuple[Any, str]:
 
 
 @pytest.mark.parametrize("formulation", MODEL_FILES)
+@pytest.mark.parametrize(
+    ("method", "objective"),
+    [(1, "2.944686269e+04"), (2, "3.027835708e+04")],
+    ids=["sinking_fund", "straight_line"],
+)
+def test_salvage_value_follows_depreciation_method(
+    formulation: str, method: int, objective: str, tmp_path: Path, get_folder: str
+) -> None:
+    (tmp_path / "results").mkdir()
+    model_file = Path(get_folder).parent / "src" / MODEL_FILES[formulation]
+    data = Path(get_folder, "utopia.txt").read_text(encoding="utf-8")
+    data_file = tmp_path / "utopia.txt"
+    data_file.write_text(
+        data.replace(
+            "param DepreciationMethod default 1 :=;",
+            f"param DepreciationMethod default {method} :=;",
+        ),
+        encoding="utf-8",
+    )
+    output = run(
+        ["glpsol", "-m", str(model_file), "-d", str(data_file)],
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+    )
+    assert output.returncode == 0, output
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout, output
+    objective_lines = [line for line in output.stdout.splitlines() if "obj =" in line]
+    assert objective_lines, output
+    assert objective_lines[-1].split("obj =", 1)[1].split()[0] == objective
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
 def test_storage_bound_uses_previous_daytype(formulation: str, tmpdir, get_folder: str) -> None:
     tmpdir.mkdir("results")
     os.chdir(tmpdir)
