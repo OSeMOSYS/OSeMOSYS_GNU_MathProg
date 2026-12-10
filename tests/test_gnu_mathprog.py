@@ -12,6 +12,7 @@ and solvers::
 - CBC [awaiting release of otoole v0.7]
 
 """
+
 import os
 import re
 from pathlib import Path
@@ -29,6 +30,7 @@ MODEL_FILES = {
     "short": "osemosys_short.txt",
     "fast": "osemosys_fast.txt",
 }
+
 
 @fixture()
 def get_folder():
@@ -122,23 +124,31 @@ def test_salvage_value_follows_depreciation_method(
 
 
 @pytest.mark.parametrize("formulation", MODEL_FILES)
-def test_storage_bound_uses_previous_daytype(formulation: str, tmpdir, get_folder: str) -> None:
+def test_storage_bound_uses_previous_daytype(
+    formulation: str, tmpdir, get_folder: str
+) -> None:
     tmpdir.mkdir("results")
     os.chdir(tmpdir)
     model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
     data_file = os.path.join(get_folder, "issue_114.txt")
-    output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
+    output = run(
+        ["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True
+    )
     assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
     assert "obj =   3.153640000e+03" in output.stdout
 
 
-@pytest.mark.parametrize("formulation", MODEL_FILES)    
-def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get_folder: str) -> None:
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+def test_re_target_weighs_tagged_fuel_by_yearsplit(
+    formulation: str, tmpdir, get_folder: str
+) -> None:
     tmpdir.mkdir("results")
     os.chdir(tmpdir)
     model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
     data_file = os.path.join(get_folder, "issue_113.txt")
-    output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
+    output = run(
+        ["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True
+    )
     assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
     assert "obj =   1.366260102e+02" in output.stdout
 
@@ -147,15 +157,31 @@ def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get
 @pytest.mark.parametrize(
     ("data_file", "objective", "activity"),
     [
-        ("issue_116_net_zero.txt", "5.269860394e+02", {"WIND": 100, "OFFSHORE": 60, "DAC": 20}),
-        ("issue_116_net_negative.txt", "5.269860394e+02", {"WIND": 100, "OFFSHORE": 60, "DAC": 20}),
+        (
+            "issue_116_net_zero.txt",
+            "5.269860394e+02",
+            {"WIND": 100, "OFFSHORE": 60, "DAC": 20},
+        ),
+        (
+            "issue_116_net_negative.txt",
+            "5.269860394e+02",
+            {"WIND": 100, "OFFSHORE": 60, "DAC": 20},
+        ),
         ("issue_116_limit.txt", "1.951800146e+02", {"CAPTURE": 100}),
-        ("issue_116_penalty.txt", "1.366260102e+02", {"WIND": 100, "OFFSHORE": 60, "DAC": 20}),
+        (
+            "issue_116_penalty.txt",
+            "1.366260102e+02",
+            {"WIND": 100, "OFFSHORE": 60, "DAC": 20},
+        ),
     ],
     ids=["net_zero", "net_negative", "limit", "penalty_credits_removal"],
 )
 def test_negative_emission_activity_ratio(
-    tmp_path, get_folder: str, formulation: str, data_file: str, objective: str,
+    tmp_path,
+    get_folder: str,
+    formulation: str,
+    data_file: str,
+    objective: str,
     activity: dict[str, float],
 ) -> None:
     (tmp_path / "results").mkdir()
@@ -170,16 +196,27 @@ def test_negative_emission_activity_ratio(
 
 @pytest.mark.parametrize("demand", ["SpecifiedAnnualDemand", "AccumulatedAnnualDemand"])
 @pytest.mark.parametrize("formulation", MODEL_FILES)
-def test_demand_without_producer_is_infeasible(formulation: str, demand: str, tmp_path: Path, get_folder: str) -> None:
+def test_demand_without_producer_is_infeasible(
+    formulation: str, demand: str, tmp_path: Path, get_folder: str
+) -> None:
     (tmp_path / "results").mkdir()
     os.chdir(tmp_path)
     model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
     data = Path(get_folder, "issue_117.txt").read_text()
-    data = data.replace("SpecifiedAnnualDemand default 0 := [R1,ELC,2020] 100;", "SpecifiedAnnualDemand default 0;")
-    data = data.replace(f"{demand} default 0;", f"{demand} default 0 := [R1,ELC,2020] 100;")
+    data = data.replace(
+        "SpecifiedAnnualDemand default 0 := [R1,ELC,2020] 100;",
+        "SpecifiedAnnualDemand default 0;",
+    )
+    data = data.replace(
+        f"{demand} default 0;", f"{demand} default 0 := [R1,ELC,2020] 100;"
+    )
     data_file = tmp_path / "data.txt"
     data_file.write_text(data)
-    output = run(["glpsol", "-m", model_file, "-d", str(data_file)], capture_output=True, text=True)
+    output = run(
+        ["glpsol", "-m", model_file, "-d", str(data_file)],
+        capture_output=True,
+        text=True,
+    )
     assert "PROBLEM HAS NO PRIMAL FEASIBLE SOLUTION" in output.stdout, output.stdout
 
 
@@ -205,8 +242,7 @@ class TestOsemosysOutputs:
         assert len(os.listdir(str(results_folder))) == 30
 
     def test_results_read_accumulated_new_capacity(self, run_model):
-        """
-        """
+        """ """
         _, results_folder = run_model
         result_file = os.path.join(str(results_folder), "AccumulatedNewCapacity.csv")
         actual = pd.read_csv(result_file)
@@ -231,8 +267,7 @@ class TestOsemosysOutputs:
         pd.testing.assert_frame_equal(actual, expected)
 
     def test_results_read_new_capacity(self, run_model):
-        """
-        """
+        """ """
         _, results_folder = run_model
 
         result_file = os.path.join(str(results_folder), "NewCapacity.csv")
@@ -262,8 +297,7 @@ class TestOsemosysOutputs:
         pd.testing.assert_frame_equal(actual, expected)
 
     def test_results_read_investment_cost(self, run_model):
-        """
-        """
+        """ """
         _, results_folder = run_model
 
         result_file = os.path.join(str(results_folder), "CapitalInvestment.csv")
@@ -290,8 +324,7 @@ class TestOsemosysOutputs:
         pd.testing.assert_frame_equal(actual, expected)
 
     def test_results_read_varom(self, run_model):
-        """
-        """
+        """ """
         _, results_folder = run_model
 
         result_file = os.path.join(
@@ -321,13 +354,10 @@ class TestOsemosysOutputs:
             ],
         )
 
-        pd.testing.assert_frame_equal(
-            actual, expected, check_exact=False, rtol=1e-3
-        )
+        pd.testing.assert_frame_equal(actual, expected, check_exact=False, rtol=1e-3)
 
     def test_results_emissions(self, run_model):
-        """
-        """
+        """ """
         _, results_folder = run_model
 
         result_file = os.path.join(str(results_folder), "AnnualEmissions.csv")
@@ -347,12 +377,13 @@ class TestOsemosysOutputs:
         pd.testing.assert_frame_equal(actual, expected)
 
     def test_total_tech_model_period_activity(self, run_model):
-        """
-        """
+        """ """
 
         _, results_folder = run_model
 
-        result_file = os.path.join(str(results_folder), "TotalTechnologyModelPeriodActivity.csv")
+        result_file = os.path.join(
+            str(results_folder), "TotalTechnologyModelPeriodActivity.csv"
+        )
         actual = pd.read_csv(result_file)
 
         columns = ["REGION", "TECHNOLOGY", "VALUE"]
@@ -367,7 +398,7 @@ class TestOsemosysOutputs:
             ["UTOPIA", "RL1", 184.1],
             ["UTOPIA", "TXD", 170.895],
             ["UTOPIA", "RIV", 96.8349735920001],
-            ]
+        ]
 
         expected = pd.DataFrame(
             columns=columns,
@@ -378,11 +409,12 @@ class TestOsemosysOutputs:
 
     @pytest.mark.skip(reason="no way of currently testing this")
     def test_results_rate_of_production(self, run_model):
-        """REGION,TIMESLICE,TECHNOLOGY,FUEL,YEAR,VALUE
-        """
+        """REGION,TIMESLICE,TECHNOLOGY,FUEL,YEAR,VALUE"""
         _, results_folder = run_model
 
-        result_file = os.path.join(str(results_folder), "RateOfProductionByTechnology.csv")
+        result_file = os.path.join(
+            str(results_folder), "RateOfProductionByTechnology.csv"
+        )
         df = pd.read_csv(result_file)
 
         actual = (
@@ -429,7 +461,9 @@ def run_with_limits(
 def test_activity_lower_limit_needs_mode_with_ratio(
     formulation: str, limits: str, tmpdir, get_folder: str
 ) -> None:
-    output = run_with_limits(formulation, "no_ratio_mode.txt", limits, tmpdir, get_folder)
+    output = run_with_limits(
+        formulation, "no_ratio_mode.txt", limits, tmpdir, get_folder
+    )
     assert "OPTIMAL LP SOLUTION FOUND" in output, output
     assert "obj =   4.879500365e+01" in output, output
 
@@ -444,3 +478,68 @@ def test_activity_lower_limit_refused_without_ratio(
     )
     assert re.search(r"check\[R1,IDLE(,2020)?\] failed", output), output
     assert "OPTIMAL" not in output, output
+
+
+# Edits applied to simplicity.txt so that storage is built and some of it
+# outlives the model horizon (2040), which gives it a non-zero salvage value
+STORAGE_SALVAGE_EDITS = {
+    "param OperationalLifeStorage default 0 :=": "param OperationalLifeStorage default 20 :=",
+    "param CapitalCostStorage default 0 :=": "param CapitalCostStorage default 100 :=",
+    "param ResidualStorageCapacity default 999 :=": "param ResidualStorageCapacity default 0 :=",
+    "param StorageLevelStart default 0 :=": "param StorageLevelStart default 1 :=",
+}
+
+
+@fixture(scope="module")
+def storage_salvage_data(tmp_path_factory) -> str:
+    """Writes a copy of simplicity.txt in which storage has a non-zero salvage value
+
+    Each edit in ``STORAGE_SALVAGE_EDITS`` is needed; without any one of them
+    salvage stays at zero and the objective does not depend on its sign:
+
+    - ``OperationalLifeStorage`` 20: storage built late can outlive the 2040
+      horizon, so ``SI7``/``SI8`` apply instead of ``SI6`` (which fixes salvage at 0)
+    - ``CapitalCostStorage`` 100: salvage is a share of capital cost
+    - ``ResidualStorageCapacity`` 0: the model must build new storage
+    - ``StorageLevelStart`` 1: storage cannot be charged in simplicity, so a
+      starting level is what forces capacity to be held. The model builds
+      1 unit in 2014 and again in 2034, and the 2034 unit has salvage value
+
+    The storage never charges or discharges, so this is a test case, not a
+    realistic model.
+    """
+    folder = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(folder, "simplicity.txt")) as f:
+        data = f.read()
+    for old, new in STORAGE_SALVAGE_EDITS.items():
+        assert data.count(old) == 1, f"Expected exactly one '{old}' in simplicity.txt"
+        data = data.replace(old, new)
+    data_file = tmp_path_factory.mktemp("data") / "simplicity_storage_salvage.txt"
+    data_file.write_text(data)
+    return str(data_file)
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+def test_storage_salvage_value_past_horizon(
+    formulation, storage_salvage_data, tmpdir, get_folder
+):
+    """Storage whose operational life extends past the model horizon must be
+    credited with its salvage value consistently across the long, short and
+    fast formulations (see issue #106)
+    """
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    tmpdir.mkdir("results")
+    output = run(
+        ["glpsol", "-m", model_file, "-d", storage_salvage_data],
+        capture_output=True,
+        text=True,
+        cwd=str(tmpdir),
+    )
+    try:
+        assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
+    except AssertionError as ex:
+        raise AssertionError(str(ex), output)
+
+    objectives = re.findall(r"obj =\s+(\S+)", output.stdout)
+    assert objectives, output.stdout
+    assert float(objectives[-1]) == pytest.approx(4601.468813, rel=1e-6)
