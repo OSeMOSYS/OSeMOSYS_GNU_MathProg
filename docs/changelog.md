@@ -1,5 +1,18 @@
 # OSeMOSYS Change Log
 
+## Unreleased
+
+### Fixed
+
+- The fast formulation now checks `DepreciationMethod` in `SV1` and `SV2`, so straight-line depreciation (`DepreciationMethod=2`) calculates salvage value the same way as the long and short formulations. ([#104](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/104), [#112](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/112))
+- Long: `Production` of a fuel that no technology produces counts as zero in EBa11 and EBb1, so demand for that fuel makes the model infeasible instead of being met at zero cost ([#117](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/117), [#127](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/127)).
+- Fast: SC2 storage limits now read the net charge of the previous day type, as long and short do ([#114](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/114), [#125](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/125)).
+- Fast: `RE4_EnergyConstraint` now weighs tagged-fuel production by `YearSplit`, so the renewable target matches long and short ([#113](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/113), [#124](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/124)).
+- All versions: a check refuses an activity lower limit on a technology with no activity, storage or emission ratio in any mode, instead of returning an unexplained infeasible model ([#120](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/120), [#129](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/129)).
+- Long and short: a mode with no activity, storage or emission ratio now has its `RateOfActivity` fixed at zero, so it cannot meet an activity lower limit by producing nothing ([#119](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/119), [#122](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/122)).
+- Long: emission quantity variables are no longer bounded at zero, so a negative `EmissionActivityRatio` (e.g. carbon capture or removals) counts as a negative emission, as in short and fast ([#116](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/116), [#126](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/126)).
+- All versions: the emission penalty is no longer bounded at zero, so a technology with a negative `EmissionActivityRatio` earns a credit of `EmissionsPenalty` per unit removed, as under an emission limit at the same CO2 price. In long, the per-emission penalty, `TotalDiscountedCostByTechnology`, `TotalDiscountedCost` and `ModelPeriodCostByRegion` also lose their zero bound, and `E3` is built for every emission. A negative-emission technology that uses no limited resource can make the model unbounded under a penalty above its break-even cost; give it a capacity or activity limit ([#99](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/99), [#126](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/pull/126)).
+
 ## Version 1.0.0
 
 This is the first stable version of OSeMOSYS to be reduced using the Semantic Versioning pattern

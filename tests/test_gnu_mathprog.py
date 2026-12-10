@@ -13,6 +13,8 @@ and solvers::
 
 """
 import os
+import re
+from pathlib import Path
 from pytest import fixture
 import pytest
 import pandas as pd
@@ -22,6 +24,11 @@ import tempfile
 
 from subprocess import run
 
+MODEL_FILES = {
+    "long": "osemosys.txt",
+    "short": "osemosys_short.txt",
+    "fast": "osemosys_fast.txt",
+}
 
 @fixture()
 def get_folder():
@@ -43,12 +50,7 @@ def run_model(request, tmpdir, get_folder) -> Tuple[Any, str]:
 
     """
 
-    if request.param[1] == "long":
-        model_file = os.path.join(get_folder, "../src/osemosys.txt")
-    elif request.param[1] == "short":
-        model_file = os.path.join(get_folder, "../src/osemosys_short.txt")
-    elif request.param[1] == "fast":
-        model_file = os.path.join(get_folder, "../src/osemosys_fast.txt")
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[request.param[1]])
 
     results_folder = str(tmpdir.mkdir("results"))
 
@@ -84,6 +86,101 @@ def run_model(request, tmpdir, get_folder) -> Tuple[Any, str]:
         output = run(arguments)
         # Add post-processing for CBC results here
         return output, cbc_results_file
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+@pytest.mark.parametrize(
+    ("method", "objective"),
+    [(1, "2.944686269e+04"), (2, "3.027835708e+04")],
+    ids=["sinking_fund", "straight_line"],
+)
+def test_salvage_value_follows_depreciation_method(
+    formulation: str, method: int, objective: str, tmp_path: Path, get_folder: str
+) -> None:
+    (tmp_path / "results").mkdir()
+    model_file = Path(get_folder).parent / "src" / MODEL_FILES[formulation]
+    data = Path(get_folder, "utopia.txt").read_text(encoding="utf-8")
+    data_file = tmp_path / "utopia.txt"
+    data_file.write_text(
+        data.replace(
+            "param DepreciationMethod default 1 :=;",
+            f"param DepreciationMethod default {method} :=;",
+        ),
+        encoding="utf-8",
+    )
+    output = run(
+        ["glpsol", "-m", str(model_file), "-d", str(data_file)],
+        capture_output=True,
+        text=True,
+        cwd=tmp_path,
+    )
+    assert output.returncode == 0, output
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout, output
+    objective_lines = [line for line in output.stdout.splitlines() if "obj =" in line]
+    assert objective_lines, output
+    assert objective_lines[-1].split("obj =", 1)[1].split()[0] == objective
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+def test_storage_bound_uses_previous_daytype(formulation: str, tmpdir, get_folder: str) -> None:
+    tmpdir.mkdir("results")
+    os.chdir(tmpdir)
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data_file = os.path.join(get_folder, "issue_114.txt")
+    output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
+    assert "obj =   3.153640000e+03" in output.stdout
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)    
+def test_re_target_weighs_tagged_fuel_by_yearsplit(formulation: str, tmpdir, get_folder: str) -> None:
+    tmpdir.mkdir("results")
+    os.chdir(tmpdir)
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data_file = os.path.join(get_folder, "issue_113.txt")
+    output = run(["glpsol", "-m", model_file, "-d", data_file], capture_output=True, text=True)
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
+    assert "obj =   1.366260102e+02" in output.stdout
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+@pytest.mark.parametrize(
+    ("data_file", "objective", "activity"),
+    [
+        ("issue_116_net_zero.txt", "5.269860394e+02", {"WIND": 100, "OFFSHORE": 60, "DAC": 20}),
+        ("issue_116_net_negative.txt", "5.269860394e+02", {"WIND": 100, "OFFSHORE": 60, "DAC": 20}),
+        ("issue_116_limit.txt", "1.951800146e+02", {"CAPTURE": 100}),
+        ("issue_116_penalty.txt", "1.366260102e+02", {"WIND": 100, "OFFSHORE": 60, "DAC": 20}),
+    ],
+    ids=["net_zero", "net_negative", "limit", "penalty_credits_removal"],
+)
+def test_negative_emission_activity_ratio(
+    tmp_path, get_folder: str, formulation: str, data_file: str, objective: str,
+    activity: dict[str, float],
+) -> None:
+    (tmp_path / "results").mkdir()
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    arguments = ["glpsol", "-m", model_file, "-d", os.path.join(get_folder, data_file)]
+    output = run(arguments, capture_output=True, text=True, cwd=tmp_path)
+    assert "OPTIMAL LP SOLUTION FOUND" in output.stdout
+    assert f"obj =   {objective}" in output.stdout
+    result = pd.read_csv(tmp_path / "results" / "TotalTechnologyAnnualActivity.csv")
+    assert dict(zip(result.TECHNOLOGY, result.VALUE)) == pytest.approx(activity)
+
+
+@pytest.mark.parametrize("demand", ["SpecifiedAnnualDemand", "AccumulatedAnnualDemand"])
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+def test_demand_without_producer_is_infeasible(formulation: str, demand: str, tmp_path: Path, get_folder: str) -> None:
+    (tmp_path / "results").mkdir()
+    os.chdir(tmp_path)
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data = Path(get_folder, "issue_117.txt").read_text()
+    data = data.replace("SpecifiedAnnualDemand default 0 := [R1,ELC,2020] 100;", "SpecifiedAnnualDemand default 0;")
+    data = data.replace(f"{demand} default 0;", f"{demand} default 0 := [R1,ELC,2020] 100;")
+    data_file = tmp_path / "data.txt"
+    data_file.write_text(data)
+    output = run(["glpsol", "-m", model_file, "-d", str(data_file)], capture_output=True, text=True)
+    assert "PROBLEM HAS NO PRIMAL FEASIBLE SOLUTION" in output.stdout, output.stdout
 
 
 class TestOsemosysOutputs:
@@ -300,3 +397,50 @@ class TestOsemosysOutputs:
         )
 
         pd.testing.assert_frame_equal(actual, expected)
+
+
+LOWER_LIMITS = pytest.mark.parametrize(
+    "limits",
+    [
+        "param TotalTechnologyAnnualActivityLowerLimit default 0 := R1 IDLE 2020 10;\n"
+        "param TotalTechnologyModelPeriodActivityLowerLimit default 0 := ;\n",
+        "param TotalTechnologyAnnualActivityLowerLimit default 0 := ;\n"
+        "param TotalTechnologyModelPeriodActivityLowerLimit default 0 := R1 IDLE 10;\n",
+    ],
+    ids=["annual", "model-period"],
+)
+
+
+def run_with_limits(
+    formulation: str, data_name: str, limits: str, tmpdir, get_folder: str
+) -> str:
+    tmpdir.mkdir("results")
+    os.chdir(tmpdir)
+    limits_file = tmpdir.join("limits.txt")
+    limits_file.write(limits + "end;\n")
+    model_file = os.path.join(get_folder, "../src", MODEL_FILES[formulation])
+    data_file = os.path.join(get_folder, data_name)
+    arguments = ["glpsol", "-m", model_file, "-d", data_file, "-d", str(limits_file)]
+    return run(arguments, capture_output=True, text=True).stdout
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+@LOWER_LIMITS
+def test_activity_lower_limit_needs_mode_with_ratio(
+    formulation: str, limits: str, tmpdir, get_folder: str
+) -> None:
+    output = run_with_limits(formulation, "no_ratio_mode.txt", limits, tmpdir, get_folder)
+    assert "OPTIMAL LP SOLUTION FOUND" in output, output
+    assert "obj =   4.879500365e+01" in output, output
+
+
+@pytest.mark.parametrize("formulation", MODEL_FILES)
+@LOWER_LIMITS
+def test_activity_lower_limit_refused_without_ratio(
+    formulation: str, limits: str, tmpdir, get_folder: str
+) -> None:
+    output = run_with_limits(
+        formulation, "no_ratio_technology.txt", limits, tmpdir, get_folder
+    )
+    assert re.search(r"check\[R1,IDLE(,2020)?\] failed", output), output
+    assert "OPTIMAL" not in output, output
