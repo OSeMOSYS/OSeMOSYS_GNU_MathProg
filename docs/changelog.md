@@ -1,6 +1,6 @@
 # OSeMOSYS Change Log
 
-## Unreleased
+## Version 1.1.0 (2026-12-11)
 
 ### Fixed
 
