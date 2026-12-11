@@ -99,8 +99,8 @@ keywords:
   - ESM
   - energy system modelling
 license: Apache-2.0
-version: v1.0.1
-date-released: '2021-05-21'
+version: v1.1.0
+date-released: '2026-12-11'
 references:
   - type: article
     authors:
