@@ -1,0 +1,85 @@
+name: Release
+
+# Runs when a version tag (v1.2.0, v1.2.0-beta.1, ...) is pushed.
+# It can also be started by hand from the Actions tab for a tag that already
+# exists, e.g. to attach the zip to v1.1.0.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and release (e.g. v1.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: Set up Python and GLPK from conda-forge
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: test
+          create-args: >-
+            python=3.12
+            glpk=5.0
+            pandas
+            pytest
+      - name: Test with pytest
+        run: pytest
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Install pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+
+      - name: Build the release zip
+        run: make release VERSION="$TAG"
+
+      - name: Extract this version's changelog section
+        run: |
+          VERSION="${TAG#v}"
+          awk -v v="$VERSION" '
+            $0 ~ "^## Version "v"( |$)" {found=1; next}
+            found && /^## / {exit}
+            found
+          ' docs/changelog.md > release_notes.md
+          if [ ! -s release_notes.md ]; then
+            echo "See docs/changelog.md for details." > release_notes.md
+            echo "::warning::No '## Version $VERSION' heading found in docs/changelog.md"
+          fi
+
+      - name: Create the GitHub release (or update it if it exists)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP="osemosys_gnu_mathprog_${TAG}.zip"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+          else
+            PRERELEASE=""
+            if [[ "$TAG" == *-* ]]; then PRERELEASE="--prerelease"; fi
+            gh release create "$TAG" "$ZIP" \
+              --title "$TAG" \
+              --notes-file release_notes.md \
+              $PRERELEASE
+          fi

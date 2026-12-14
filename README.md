@@ -15,73 +15,80 @@ Then change to the model file and select the "Go" icon or press F5.
 
 ## Developers - Testing
 
-This repository uses Travis CI to run regression tests and
-harmonisation tests across each of the OSeMOSYS GNU MathProg normal and short
+This repository uses GitHub Actions to run regression tests and
+harmonisation tests across the OSeMOSYS GNU MathProg long, short and fast
 implementations.
 
-Each push to a branch on the repository, or submission of a pull
-request triggers a build on Travis CI, with the corresponding status reported
-back in the pull request comments.
+Each push to a branch, and each pull request, runs the tests on Python 3.10,
+3.11, 3.12 and 3.13 with GLPK 5.0 (see `.github/workflows/python.yaml`). The
+results are shown in the **Checks** section of the pull request and in the
+[Actions tab](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/actions).
 
 The tests must pass before a pull request may be merged into the main
 repository.
 
-Tests are defined using the Python package ``pytest`` and the runs are
-configured within the Travis CI configuration file ``.travis.yml``.
-
-The tests are stored in the ``tests`` folder.
+Tests are defined using the Python package `pytest` and are stored in the
+`tests` folder. Each test runs an OSeMOSYS model file on a test data file and
+checks that the output matches a given value.
 
 ### Running the tests
 
-To run the tests on your local computer, you need a Python 3.7 installation.
-The easiest way to install this is using
-[miniconda](https://docs.conda.io/en/latest/miniconda.html).
+To run the tests on your local computer, you need Python 3.10 or newer and
+GLPK (which provides `glpsol`). The easiest way to install both is with
+[conda](https://docs.conda.io/en/latest/miniconda.html):
 
-Then you need to install pytest `conda install pytest pandas` and can then run the tests
-using the command `pytest`.
+    conda create -n osemosys -c conda-forge python=3.12 glpk pandas pytest
+    conda activate osemosys
+    pytest
 
-Each of the tests in the `tests` folder runs an OSeMOSYS model file and checks that
-the output matches a given value.
+On Ubuntu you can instead install GLPK with `sudo apt-get install glpk-utils`
+and then `pip install pandas pytest`.
 
-## Developers - Creating a new release and deploying to Github Releases
+## Developers - Creating a new release and deploying to GitHub Releases
 
 Creating a new release for OSeMOSYS GNU MathProg is as simple as creating a new semver
-compliant tag and pushing the tag to a branch.  Travis CI will then run the tests, and 
-if they pass, create the package using the `makefile` found in the root of the repository.
-The makefile includes the contents of the `src` and `scripts` folders, an html render of 
-`src/README.md` and then zips them up deploying them to Github Releases and providing 
-the contents of `docs/changelog.md` as a release description.
+compliant tag and pushing it to GitHub. The **Release** workflow
+(`.github/workflows/release.yaml`) then runs the tests and, if they pass, builds the
+package using the `makefile` found in the root of the repository. The package includes
+the model files from `src`, the `scripts` folder, the `simplicity.txt` test data, the
+licence and an HTML render of `src/README.md`. The workflow uploads the zip to GitHub
+Releases and uses this version's section of `docs/changelog.md` as the release description.
 
 ### 1. Update the changelog
 
-Add a new heading with the version number you will use and include a description 
-of the changes since the last release.
+Add a new heading in `docs/changelog.md` of the form `## Version 1.2.0 (YYYY-MM-DD)`,
+using the version number you will tag, and describe the changes since the last release.
+The workflow finds the release notes by this heading.
 
-It can be useful to view the log of git commits since the previous release using the 
+It can be useful to view the log of git commits since the previous release using the
 following command:
 
     git log <yourlasttag>..HEAD
 
 ### 2. Run the tests locally
 
-Follow the instructions provided to run the tests.
+Follow the instructions above to run the tests.
 
-### 3. Create a new tag and push to Github
+### 3. Create a new tag and push to GitHub
 
-Create a new annotated tag:
+Create a new annotated tag and push it:
 
-    git tag -a v1.0.0 -m "A descriptive message for the release"
+    git tag -a v1.2.0 -m "A descriptive message for the release"
+    git push origin v1.2.0
 
 Please follow the Semantic Versioning [guidelines](https://semver.org/).
-To create an alpha or beta release (pre-release) you would do the following:
+Tags containing a hyphen are published as pre-releases:
 
-    git tag -a v1.0.0-alpha.1 -m "An alpha release"
-    git tag -a v1.0.0-beta.1 -m "An beta release"
-    git tag -a v1.0.0 -m "First stable official release!"
+    git tag -a v1.2.0-alpha.1 -m "An alpha release"
+    git tag -a v1.2.0-beta.1 -m "A beta release"
+    git tag -a v1.2.0 -m "A stable release"
 
 ### 4. Check that the package is deployed successfully
 
-You can follow the release process at the 
-[Travis CI service](https://travis-ci.com/github/OSeMOSYS/OSeMOSYS_GNU_MathProg/branches).
+Follow the **Release** run in the
+[Actions tab](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/actions/workflows/release.yaml).
+Then check that the release and its zip file appear on the
+[GitHub Releases page](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/releases).
 
-Finally, check that the release appears on the [Github Releases page](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/releases).
+To rebuild the zip for an existing tag, open the Release workflow in the Actions tab,
+choose **Run workflow** and enter the tag.
