@@ -1,5 +1,11 @@
 # OSeMOSYS Change Log
 
+## Unreleased
+
+### Changed
+
+- Short and fast: removed the declarations of accounting variables that no constraint, objective or output reads: `UseAnnual`, `OperatingCost` and `ModelPeriodEmissions` in both, `CapitalInvestment` and `DiscountedCapitalInvestment` in short, and `VariableOperatingCost` in fast. Results are unchanged ([#121](https://github.com/OSeMOSYS/OSeMOSYS_GNU_MathProg/issues/121)).
+
 ## Version 1.1.0 (2026-12-11)
 
 ### Fixed
