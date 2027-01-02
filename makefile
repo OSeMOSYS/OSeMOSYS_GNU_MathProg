@@ -3,7 +3,7 @@ BUILDDIR := osemosys_gnu_mathprog_$(VERSION)
 
 release: $(BUILDDIR).zip
 
-$(BUILDDIR).zip: model_files data_files scripts $(BUILDDIR)/README.html $(BUILDDIR)/LICENSE
+$(BUILDDIR).zip: model_files data_files scripts $(BUILDDIR)/README.html $(BUILDDIR)/LICENSE $(BUILDDIR)/NOTICE
 	zip -r $(BUILDDIR).zip $(BUILDDIR)
 
 model_files: $(BUILDDIR)/osemosys.txt $(BUILDDIR)/osemosys_short.txt $(BUILDDIR)/osemosys_fast.txt
@@ -41,3 +41,6 @@ all: release
 clean:
 	rm -f $(BUILDDIR).zip
 	rm -rf $(BUILDDIR)
+
+$(BUILDDIR)/NOTICE: $(BUILDDIR)
+	cp NOTICE $(BUILDDIR)/NOTICE
